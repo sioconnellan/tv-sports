@@ -1,0 +1,16 @@
+{
+  "name": "TV Sports",
+  "short_name": "TV Sports",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#192e5d",
+  "theme_color": "#192e5d",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
