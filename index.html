@@ -162,7 +162,7 @@
 <div class="wrap">
   <header class="bar">
     <div class="dateline">
-      <span id="dateline">Televised sports, Eastern time</span>
+      <span id="dateline">Televised sports</span>
       <span class="checked" id="checkedAt"></span>
     </div>
     <nav class="tabs" aria-label="Day">
@@ -184,8 +184,8 @@
     <p>Every time you open this page, tap a day, or tap Refresh, the page checks the schedule sources fresh and waits for the answers before showing the list. The &ldquo;Checked&rdquo; time at the top says when. Nothing here needs an account, a login, or an email address, and it is free. Anyone you share the link with gets the same page.</p>
     <h3>What is included</h3>
     <ul>
-      <li><strong>NFL:</strong> every game. Sunday CBS/FOX regional games are marked &ldquo;Regional window&rdquo;; Baltimore and Washington are bold.</li>
-      <li><strong>NBA, NHL, MLB, WNBA:</strong> Washington and Baltimore teams always (Wizards, Capitals, Nationals, Orioles, Mystics), on any channel including Monumental and MASN. Other teams only when the game is on a national channel or big app starting at 7 p.m. Eastern or later. In the playoffs, every game shows at any time.</li>
+      <li><strong>NFL:</strong> every game. Sunday CBS/FOX regional games are marked &ldquo;Regional window&rdquo;; Your marked teams are bold.</li>
+      <li><strong>NBA, NHL, MLB, WNBA:</strong> Your marked teams in Filters always show, on any channel. Defaults are Washington and Baltimore teams. Other teams only when the game is on a national channel or big app at any start time. In the playoffs, every game shows at any time.</li>
       <li><strong>College football:</strong> every game on a channel or big app. ESPN+-type streaming games show only when a Top 25 team is playing, it is a bowl or playoff game, or Maryland or Navy is playing.</li>
       <li><strong>Men&rsquo;s college basketball:</strong> every game on a channel or big app. ESPN+-type streaming games show only when a Top 10 team is playing, or Maryland, Mount St. Mary&rsquo;s, or Hood College is playing.</li>
       <li><strong>Women&rsquo;s college basketball:</strong> every game on a channel or big app. ESPN+-type streaming games show only when a Top 25 team is playing, or UConn, Marquette, Maryland, or Hood College is playing.</li>
@@ -208,12 +208,13 @@
     </ul>
     <p>That gives you a &ldquo;TV Sports&rdquo; icon that opens this page directly, on any phone you share the link with.</p>
   </section>
-  <footer>Times are Eastern. Schedules can change after the checked time; tap Refresh to check again.</footer>
+  <footer>Times are shown in your time zone. Schedules can change after the checked time; tap Refresh to check again.</footer>
 </div>
 <script>
 "use strict";
 /* ---------- dates (Eastern) ---------- */
-var ET = "America/New_York";
+var ET = (Intl.DateTimeFormat().resolvedOptions().timeZone)||"America/New_York";
+function tzLabel(){ try{ var p=new Intl.DateTimeFormat("en-US",{timeZone:ET,timeZoneName:"long"}).formatToParts(new Date()); var z=p.filter(function(x){return x.type==="timeZoneName";})[0]; return z?z.value.replace(" Time",""):ET; }catch(e){ return ET; } }
 function etToday(){
   var parts = new Intl.DateTimeFormat("en-CA",{timeZone:ET,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
   return parts; // YYYY-MM-DD
@@ -327,8 +328,17 @@ var DEFAULT_FILTERS = {
   cfbTop:25, mcbbTop:10, wcbbTop:25,
   cfbAlways:["Maryland","Navy"],
   mcbbAlways:["Maryland","Mount St. Mary’s","Hood College"],
-  wcbbAlways:["UConn","Marquette","Maryland","Hood College"]
+  wcbbAlways:["UConn","Marquette","Maryland","Hood College"],
+  myTeams:{nfl:["Baltimore Ravens","Washington Commanders"],nba:["Washington Wizards"],nhl:["Washington Capitals"],mlb:["Baltimore Orioles","Washington Nationals"],wnba:["Washington Mystics"]}
 };
+var LEAGUE_TEAMS={
+ nfl:["Arizona Cardinals","Atlanta Falcons","Baltimore Ravens","Buffalo Bills","Carolina Panthers","Chicago Bears","Cincinnati Bengals","Cleveland Browns","Dallas Cowboys","Denver Broncos","Detroit Lions","Green Bay Packers","Houston Texans","Indianapolis Colts","Jacksonville Jaguars","Kansas City Chiefs","Las Vegas Raiders","Los Angeles Chargers","Los Angeles Rams","Miami Dolphins","Minnesota Vikings","New England Patriots","New Orleans Saints","New York Giants","New York Jets","Philadelphia Eagles","Pittsburgh Steelers","San Francisco 49ers","Seattle Seahawks","Tampa Bay Buccaneers","Tennessee Titans","Washington Commanders"],
+ nba:["Atlanta Hawks","Boston Celtics","Brooklyn Nets","Charlotte Hornets","Chicago Bulls","Cleveland Cavaliers","Dallas Mavericks","Denver Nuggets","Detroit Pistons","Golden State Warriors","Houston Rockets","Indiana Pacers","LA Clippers","Los Angeles Lakers","Memphis Grizzlies","Miami Heat","Milwaukee Bucks","Minnesota Timberwolves","New Orleans Pelicans","New York Knicks","Oklahoma City Thunder","Orlando Magic","Philadelphia 76ers","Phoenix Suns","Portland Trail Blazers","Sacramento Kings","San Antonio Spurs","Toronto Raptors","Utah Jazz","Washington Wizards"],
+ nhl:["Anaheim Ducks","Boston Bruins","Buffalo Sabres","Calgary Flames","Carolina Hurricanes","Chicago Blackhawks","Colorado Avalanche","Columbus Blue Jackets","Dallas Stars","Detroit Red Wings","Edmonton Oilers","Florida Panthers","Los Angeles Kings","Minnesota Wild","Montreal Canadiens","Nashville Predators","New Jersey Devils","New York Islanders","New York Rangers","Ottawa Senators","Philadelphia Flyers","Pittsburgh Penguins","San Jose Sharks","Seattle Kraken","St. Louis Blues","Tampa Bay Lightning","Toronto Maple Leafs","Utah Mammoth","Vancouver Canucks","Vegas Golden Knights","Washington Capitals","Winnipeg Jets"],
+ mlb:["Arizona Diamondbacks","Athletics","Atlanta Braves","Baltimore Orioles","Boston Red Sox","Chicago Cubs","Chicago White Sox","Cincinnati Reds","Cleveland Guardians","Colorado Rockies","Detroit Tigers","Houston Astros","Kansas City Royals","Los Angeles Angels","Los Angeles Dodgers","Miami Marlins","Milwaukee Brewers","Minnesota Twins","New York Mets","New York Yankees","Philadelphia Phillies","Pittsburgh Pirates","San Diego Padres","San Francisco Giants","Seattle Mariners","St. Louis Cardinals","Tampa Bay Rays","Texas Rangers","Toronto Blue Jays","Washington Nationals"],
+ wnba:["Atlanta Dream","Chicago Sky","Connecticut Sun","Dallas Wings","Golden State Valkyries","Indiana Fever","Las Vegas Aces","Los Angeles Sparks","Minnesota Lynx","New York Liberty","Phoenix Mercury","Seattle Storm","Washington Mystics"]
+};
+function myTeamsFor(id){ return (filters.myTeams&&filters.myTeams[id])||[]; }
 var filters = loadFilters();
 function loadFilters(){
   try{
@@ -470,7 +480,7 @@ function processNFL(events,date){
     var dow=new Date(Date.UTC(+date.slice(0,4),+date.slice(5,7)-1,+date.slice(8,10),12)).getUTCDay();
     var mins=etMinutesOf(ev.date);
     var regional = dow===0 && (chans.indexOf("CBS")>=0||chans.indexOf("FOX")>=0) && mins<20*60;
-    var nflLocal=["Baltimore Ravens","Washington Commanders"];
+    var nflLocal=myTeamsFor("nfl");
     var nflRanks=rankPair(teams);
     rows.push(baseRow(ev,comp,chans.length?chans:["Channel TBA"],
       matchupHTML(teams,nflLocal),
@@ -490,7 +500,7 @@ function processPro(sport,events,date){
     var comp=ev.competitions[0], teams=teamsOf(comp);
     var b=broadcastsOf(comp);
     var isLocal=teams.some(function(t){
-      return sport.local.some(function(L){return norm(t.display)===norm(L);});
+      return myTeamsFor(sport.id).some(function(L){return norm(t.display)===norm(L);});
     });
     var national=b.filter(function(x){
       return NATIONAL_CHANNELS.indexOf(x.name)>=0||NATIONAL_APPS.indexOf(x.name)>=0;
@@ -505,12 +515,12 @@ function processPro(sport,events,date){
       });
       chans=chanNames(preferred.length?preferred:b);
       if(!chans.length) chans=["Channel TBA"];
-    }else if(national.length && etMinutesOf(ev.date)>=19*60){
+    }else if(national.length){
       chans=chanNames(national);
     }
     if(!chans) return;
     var proRanks=rankPair(teams);
-    rows.push(baseRow(ev,comp,chans,matchupHTML(teams,sport.local),
+    rows.push(baseRow(ev,comp,chans,matchupHTML(teams,myTeamsFor(sport.id)),
       playoff?"Playoffs":"",
       {localFirst:isLocal, playoff:playoff, rank:proRanks[0], rank2:proRanks[1]}));
   });
@@ -643,7 +653,7 @@ function processKeys(games,date){
     (g.broadcasts||[]).forEach(function(b){
       if(b.name && !isSpanishChan(b.name) && chans.indexOf(b.name)<0) chans.push(b.name);
     });
-    if(!chans.length) chans=["MiLB.tv"];
+    if(!chans.length) chans=["Channel not listed"];
     function nm(n){ return n==="Frederick Keys"?"<strong>"+esc(n)+"</strong>":esc(n); }
     rows.push({
       minutes:etMinutesOf(g.gameDate), time:etTimeLabel(g.gameDate),
@@ -799,6 +809,7 @@ function buildSections(date){
         var g=processGolf(data,date); rows=g.rows;
         if(g.bakedUsed) note="PNC Championship windows verified December 18, 2026 from NBC Sports / PGA Tour; ESPN’s golf feeds do not carry this event.";
         if(failed.length) unchecked="Part of golf could not be checked ("+failed.join(", ")+").";
+        if(rows.some(function(r){return r.untimed;})) note="Broadcast windows are not published in the sources checked for every event; rows marked \u201cTime not published\u201d have no verified window.";
         if(!rows.length && !unchecked) note="No golf broadcasts found in the sources checked for this day. ESPN’s golf feeds list tournaments and channels, not every daily broadcast window.";
       }else unchecked="Golf could not be checked.";
     }else if(sport.kind==="soccer"){
@@ -819,6 +830,7 @@ function buildSections(date){
       rows=processPro(sport,data,date);
     }else if(sport.kind==="college"){
       rows=processCollege(sport,data,date);
+      if(sport.hood && date>"2027-02-20") note="Hood College schedule is built into this page through February 20, 2027 and is not loaded past that date.";
     }
     rows.sort(compareRows);
     return {sport:sport,rows:rows,note:note,unchecked:unchecked};
@@ -855,9 +867,9 @@ function loadCache(){
 /* ---------- rendering ---------- */
 function render(){
   var date=dates[selectedDay];
-  document.getElementById("dateline").textContent=prettyDay(date)+" — Eastern time";
+  document.getElementById("dateline").textContent=prettyDay(date)+" — "+tzLabel()+" time";
   document.getElementById("checkedAt").textContent=
-    (fromCache?"Last checked ":"Checked ")+checkedAtLabel+" ET"+(fromCache?" (could not refresh)":"");
+    (fromCache?"Last checked ":"Checked ")+checkedAtLabel+" "+tzLabel()+(fromCache?" (could not refresh)":"");
   var sections;
   if(fromCache){
     sections=(cachedPayload.sections[date]||[]).map(function(s){
@@ -869,7 +881,7 @@ function render(){
     sections=buildSections(date);
   }
   var html="";
-  if(fromCache) html+='<div class="notice warn">The fresh check failed, so this is the last list that loaded, checked at '+esc(checkedAtLabel)+' ET. Tap Refresh to try again.</div>';
+  if(fromCache) html+='<div class="notice warn">The fresh check failed, so this is the last list that loaded, checked at '+esc(checkedAtLabel)+' '+esc(tzLabel())+'. Tap Refresh to try again.</div>';
   if(totalFailure) html+='<div class="notice err"><strong>The schedule sources did not answer.</strong> Every sport below is named as unchecked; only the built-in listings (Hood College, verified golf windows) are shown. Check your connection and tap Refresh.</div>';
   if(!sections.length) html+='<div class="notice warn">Every sport is turned off in Filters.</div>';
   sections.forEach(function(s){
@@ -910,12 +922,22 @@ var COLLEGE_FILTERS=[
 var sectionOrderDraft=[];
 function renderFilters(){
   var p=document.getElementById("filtersPanel");
-  var html='<h2>Filters</h2><p>Saved on this phone only. Changes apply to the list already checked; tap Refresh for a fresh check.</p>';
+  var html='<h2>Filters</h2><p>Choices are saved on this phone. Clearing browser data resets them. Changes apply to the list already checked; tap Refresh for a fresh check.</p>';
   html+='<h3>Sports shown</h3><div class="switchrow">';
   SPORTS.forEach(function(s){
     html+='<label><input type="checkbox" data-sport="'+s.id+'"'+(filters.off[s.id]?"":" checked")+'> '+esc(s.label)+'</label>';
   });
   html+='</div>';
+  html+='<h3>My teams</h3><p>Always shown and printed bold. No limit. Tap a league to open its team list.</p>';
+  [["nfl","NFL"],["nba","NBA"],["nhl","NHL"],["mlb","MLB"],["wnba","WNBA"]].forEach(function(lg){
+    var marked=myTeamsFor(lg[0]);
+    html+='<details><summary>'+lg[1]+' — '+(marked.length?esc(marked.join(", ")):"none marked")+'</summary><div class="chips">';
+    LEAGUE_TEAMS[lg[0]].forEach(function(name){
+      var on=marked.indexOf(name)>=0;
+      html+='<button type="button" class="chip" data-myteam="'+lg[0]+'" data-team="'+esc(name)+'" aria-pressed="'+on+'" style="'+(on?"font-weight:700;text-decoration:underline":"")+'">'+esc(name)+(on?" \u2713":"")+'</button>';
+    });
+    html+='</div></details>';
+  });
   html+='<h3>Section order</h3>';
   html+='<p>Current order: '+orderedSports().map(function(sp,i){return (i+1)+". "+esc(sp.label);}).join(" &middot; ")+'</p>';
   html+='<p>To change it, tap the sports in the order you want them. Each tap is numbered as placed; tap a numbered sport to remove it. The new order applies when all '+SPORTS.length+' are placed. Sections with listings come first; empty and unchecked sections go to the bottom.</p>';
@@ -1005,6 +1027,17 @@ function renderFilters(){
       if(!name) return;
       if(!filters[key].some(function(x){return norm(x)===norm(name);})) filters[key].push(name);
       saveFilters(); renderFilters(); if(!fromCache&&!checking) render();
+    });
+  });
+  p.querySelectorAll("button[data-myteam]").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var lg=btn.getAttribute("data-myteam"), team=btn.getAttribute("data-team");
+      if(!filters.myTeams) filters.myTeams={};
+      if(!filters.myTeams[lg]) filters.myTeams[lg]=[];
+      var i=filters.myTeams[lg].indexOf(team);
+      if(i>=0) filters.myTeams[lg].splice(i,1); else filters.myTeams[lg].push(team);
+      saveFilters(); renderFilters(); if(!fromCache&&!checking) render();
+      var d=p.querySelectorAll("details"); d.forEach(function(x){x.open=true;});
     });
   });
   document.getElementById("resetFilters").addEventListener("click",function(){
